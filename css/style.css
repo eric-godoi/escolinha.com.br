@@ -1,0 +1,95 @@
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: aqua;
+    margin: 0;
+}
+.container {
+    background-color: aqua;
+    min-height: 100vh;
+}
+
+.index {
+    display: grid; 
+    font-family: Arial, Helvetica, sans-serif;
+    grid-template-rows: 0.2fr 1fr 2fr 1fr;
+    grid-template-columns: 1fr 2fr 1fr;
+    min-height: 100vh;
+}
+.titulo {
+    display: grid; 
+    grid-column: 2 / 3;
+    grid-row: 2/3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;    
+    justify-content: center; 
+    text-align: center;    
+}
+.inicio {
+    display: grid; 
+    grid-column: 2 / 3;
+    grid-row: 3 / 4;
+    border-radius: 15px;
+    background-color: #00eaff;
+    color: rgb(69, 115, 230);  
+    text-align: center;
+    padding: 25px;
+    
+    grid-template-columns: 2fr 3fr 2fr;
+    grid-template-rows: 1fr 1fr;
+    grid-template-areas: 
+        ". alunos ."
+        ". professores .";
+    gap: 20px;
+}
+
+.alunos, .professores {
+    background-color: aquamarine;
+    border-radius: 15px;
+    
+    align-items: center;
+    justify-content: center;
+}
+
+.alunos {
+    grid-area: alunos;
+}
+
+.professores {
+    grid-area: professores;
+}
+.botoes{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 20px;
+    gap:10px;
+    
+}
+.botao-listar{
+    grid-column: 1/2;
+    grid-row: 1;
+    background-color: #1cccdc;
+    border-radius: 5px;
+    width: 140px;
+}
+.botao-gravar{
+    width: 140px;
+    grid-column: 2/3;
+    grid-row: 1;
+    background-color: #1cccdc;
+    border-radius: 5px;
+}
+.botao-procurar{
+    width: 140px;
+    grid-column: 2/3;
+    grid-row: 2;
+    background-color: #1cccdc;
+    border-radius: 5px;
+}
+
+.botoes-index{
+    text-decoration: none;
+}
+.botoes-index:hover {
+    color: blue;
+}
