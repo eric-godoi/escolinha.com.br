@@ -38,7 +38,7 @@ if ($total_alunos === false || $total_professores === false) {
                     <h2>Professores (<?= $total_professores ?>)</h2>
                     <div class="botoes">
                         <div class="botao-gravar">
-                            <a class="botoes-index" href="gravar_professor.php">Gravar professor</a> 
+                            <a class="botoes-index" href="gravar_professor.php">Gravar professor</a>
                         </div>
                         <div class="botao-listar">
                             <a class="botoes-index" href="listar_professores.php">Listar professores</a>

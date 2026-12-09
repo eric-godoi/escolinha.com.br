@@ -25,6 +25,7 @@ if ($alunos === false) {
             <th>CPF (MD5)</th>
             <th>Curso</th>
             <th>Login</th>
+            <th>Imagem</th>
             <th>Ações</th>
         </tr>
         <?php foreach ($alunos as $aluno) { ?>
@@ -34,6 +35,11 @@ if ($alunos === false) {
             <td><?= htmlspecialchars((string) $aluno["cpf"], ENT_QUOTES, "UTF-8") ?></td>
             <td><?= htmlspecialchars((string) $aluno["curso"], ENT_QUOTES, "UTF-8") ?></td>
             <td><?= htmlspecialchars((string) $aluno["login"], ENT_QUOTES, "UTF-8") ?></td>
+            <td>
+                <?php if (!empty($aluno["imagem"])): ?>
+                    <img src="<?= htmlspecialchars($aluno["imagem"], ENT_QUOTES, "UTF-8") ?>" alt="Foto de <?= htmlspecialchars($aluno["nome"], ENT_QUOTES, "UTF-8") ?>" width="64" height="64" style="object-fit: cover;">
+                <?php endif; ?>
+            </td>
             <td>
                 <a href="editar_aluno.php?id=<?= (int) $aluno["id"] ?>">Editar</a>
                 <form action="excluir_aluno.php" method="POST" style="display:inline" onsubmit="return confirm('Deseja excluir este aluno?')">

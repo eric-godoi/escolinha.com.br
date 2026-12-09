@@ -13,7 +13,90 @@ function definirTabela($tipo)
     return false;
 }
 
-function gravarRegistro($conexao, $tipo, $nome, $cpf, $curso, $login, $senha)
+function salvarImagemUpload($arquivo, &$erro)
+{
+    $erro = '';
+    if (!isset($arquivo['error'])) {
+        $erro = 'Não foi possível receber a imagem.';
+        return false;
+    }
+
+    if ($arquivo['error'] === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+
+    if ($arquivo['error'] !== UPLOAD_ERR_OK) {
+        $erro = 'Falha no envio da imagem. Tente novamente.';
+        return false;
+    }
+
+    if (!isset($arquivo['size'], $arquivo['tmp_name'])
+        || !is_uploaded_file($arquivo['tmp_name'])
+    ) {
+        $erro = 'O arquivo enviado não pôde ser validado.';
+        return false;
+    }
+
+    if ($arquivo['size'] < 1 || $arquivo['size'] > 5 * 1024 * 1024) {
+        $erro = 'A imagem deve ter no máximo 5 MB.';
+        return false;
+    }
+
+    $tiposPermitidos = array(
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/gif' => 'gif',
+        'image/webp' => 'webp'
+    );
+    $informacao = getimagesize($arquivo['tmp_name']);
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    if ($informacao === false || $finfo === false) {
+        if ($finfo !== false) {
+            finfo_close($finfo);
+        }
+        $erro = 'O arquivo enviado não é uma imagem válida.';
+        return false;
+    }
+
+    $mime = finfo_file($finfo, $arquivo['tmp_name']);
+    finfo_close($finfo);
+    if (!isset($tiposPermitidos[$mime]) || $informacao['mime'] !== $mime) {
+        $erro = 'Envie uma imagem JPG, PNG, GIF ou WebP.';
+        return false;
+    }
+
+    $diretorio = __DIR__ . DIRECTORY_SEPARATOR . 'uploads';
+    if (!is_dir($diretorio) && !mkdir($diretorio, 0755, true) && !is_dir($diretorio)) {
+        error_log('Falha ao criar diretório para imagens: ' . $diretorio);
+        $erro = 'Não foi possível salvar a imagem no servidor.';
+        return false;
+    }
+
+    $nomeArquivo = bin2hex(random_bytes(16)) . '.' . $tiposPermitidos[$mime];
+    $destino = $diretorio . DIRECTORY_SEPARATOR . $nomeArquivo;
+    if (!move_uploaded_file($arquivo['tmp_name'], $destino)) {
+        error_log('Falha ao mover imagem enviada para: ' . $destino);
+        $erro = 'Não foi possível salvar a imagem no servidor.';
+        return false;
+    }
+
+    return 'uploads/' . $nomeArquivo;
+}
+
+function removerImagemUpload($imagem)
+{
+    if (!preg_match('/^uploads\/[a-f0-9]{32}\.(jpg|png|gif|webp)$/', $imagem)) {
+        return;
+    }
+
+    $caminho = __DIR__ . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR
+        . basename($imagem);
+    if (is_file($caminho) && !unlink($caminho)) {
+        error_log('Falha ao remover imagem órfã: ' . $caminho);
+    }
+}
+
+function gravarRegistro($conexao, $tipo, $nome, $cpf, $curso, $login, $senha, $imagem = null)
 {
     $definicao = definirTabela($tipo);
     if ($definicao === false) {
@@ -23,7 +106,7 @@ function gravarRegistro($conexao, $tipo, $nome, $cpf, $curso, $login, $senha)
     $cpfMd5 = md5($cpf);
     $senhaMd5 = md5($senha);
     $sql = 'INSERT INTO ' . $definicao['tabela']
-        . ' (nome, cpf, curso, login, senha) VALUES (?, ?, ?, ?, ?)';
+        . ' (nome, cpf, curso, login, senha, imagem) VALUES (?, ?, ?, ?, ?, ?)';
     $stmt = mysqli_prepare($conexao, $sql);
 
     if (!$stmt) {
@@ -31,7 +114,7 @@ function gravarRegistro($conexao, $tipo, $nome, $cpf, $curso, $login, $senha)
         return false;
     }
 
-    if (!mysqli_stmt_bind_param($stmt, 'sssss', $nome, $cpfMd5, $curso, $login, $senhaMd5)) {
+    if (!mysqli_stmt_bind_param($stmt, 'ssssss', $nome, $cpfMd5, $curso, $login, $senhaMd5, $imagem)) {
         error_log('Falha ao vincular cadastro: ' . mysqli_stmt_error($stmt));
         mysqli_stmt_close($stmt);
         return false;
@@ -52,7 +135,7 @@ function listarRegistros($conexao, $tipo)
         return false;
     }
 
-    $sql = 'SELECT ' . $definicao['id'] . ', nome, cpf, curso, login'
+    $sql = 'SELECT ' . $definicao['id'] . ', nome, cpf, curso, login, imagem'
         . ' FROM ' . $definicao['tabela'] . ' ORDER BY nome';
     $stmt = mysqli_prepare($conexao, $sql);
 
@@ -64,7 +147,7 @@ function listarRegistros($conexao, $tipo)
         return false;
     }
 
-    mysqli_stmt_bind_result($stmt, $id, $nome, $cpf, $curso, $login);
+    mysqli_stmt_bind_result($stmt, $id, $nome, $cpf, $curso, $login, $imagem);
     $registros = array();
     while (mysqli_stmt_fetch($stmt)) {
         $registros[] = array(
@@ -72,7 +155,8 @@ function listarRegistros($conexao, $tipo)
             'nome' => $nome,
             'cpf' => $cpf,
             'curso' => $curso,
-            'login' => $login
+            'login' => $login,
+            'imagem' => $imagem
         );
     }
 
@@ -294,9 +378,9 @@ function pesquisar_professores($conexao, $termo)
     return pesquisarRegistros($conexao, 'professor', $termo);
 }
 
-function gravar_aluno($conexao, $nome, $cpf, $curso, $login, $senha)
+function gravar_aluno($conexao, $nome, $cpf, $curso, $login, $senha, $imagem = null)
 {
-    return gravarRegistro($conexao, 'aluno', $nome, $cpf, $curso, $login, $senha);
+    return gravarRegistro($conexao, 'aluno', $nome, $cpf, $curso, $login, $senha, $imagem);
 }
 
 function listar_alunos($conexao)
@@ -319,9 +403,9 @@ function excluir_aluno($conexao, $id_aluno)
     return excluirRegistro($conexao, 'aluno', $id_aluno);
 }
 
-function gravar_professor($conexao, $nome, $cpf, $curso, $login, $senha)
+function gravar_professor($conexao, $nome, $cpf, $curso, $login, $senha, $imagem = null)
 {
-    return gravarRegistro($conexao, 'professor', $nome, $cpf, $curso, $login, $senha);
+    return gravarRegistro($conexao, 'professor', $nome, $cpf, $curso, $login, $senha, $imagem);
 }
 
 function listar_professores($conexao)
